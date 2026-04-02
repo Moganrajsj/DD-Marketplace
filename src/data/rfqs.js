@@ -1,0 +1,48 @@
+export const rfqs = [
+  {
+    id: 'RFQ-1048',
+    product: 'Stainless Steel Fasteners',
+    quantity: '50,000 pcs',
+    location: 'Mumbai, India',
+    budget: '$4,800',
+    urgency: 'High',
+    matchScore: 92,
+  },
+  {
+    id: 'RFQ-1052',
+    product: 'HDPE Granules',
+    quantity: '20 tons',
+    location: 'Ahmedabad, India',
+    budget: '$19,500',
+    urgency: 'Medium',
+    matchScore: 87,
+  },
+  {
+    id: 'RFQ-1061',
+    product: 'Industrial Control Panel',
+    quantity: '35 units',
+    location: 'Bengaluru, India',
+    budget: '$58,000',
+    urgency: 'High',
+    matchScore: 78,
+  },
+  {
+    id: 'RFQ-1068',
+    product: 'Polyester Dyed Yarn',
+    quantity: '12,000 kg',
+    location: 'Surat, India',
+    budget: '$21,000',
+    urgency: 'Low',
+    matchScore: 84,
+  },
+  {
+    id: 'RFQ-1072',
+    product: 'Cold Storage Shelving',
+    quantity: '2 warehouses',
+    location: 'Kolkata, India',
+    budget: '$43,000',
+    urgency: 'Medium',
+    matchScore: 90,
+  },
+]
+

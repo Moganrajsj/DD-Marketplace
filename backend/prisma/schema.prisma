@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Supplier {
+  id          String    @id @default(uuid())
+  name        String
+  companyName String
+  email       String    @unique
+  phone       String?
+  location    String
+  verified    Boolean   @default(false)
+  rating      Float     @default(0)
+  createdAt   DateTime  @default(now())
+  demoData    Boolean   @default(false)
+  userId      String?   @unique
+  user        User?     @relation(fields: [userId], references: [id])
+
+  products Product[]
+  orders   Order[]
+  leads    Lead[]
+  reviews  Review[]
+  stats    SellerStats?
+  fraudInsight SellerFraudInsight?
+}
+
+model Product {
+  id          String    @id @default(uuid())
+  name        String
+  description String
+  price       Float
+  moq         Int
+  category    String
+  images      String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  status      ProductStatus @default(ACTIVE)
+  demoData    Boolean   @default(false)
+
+  supplier   Supplier  @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierId String
+  orders     Order[]
+  leads      Lead[]
+  comments   ProductComment[]
+
+  @@index([supplierId])
+  @@index([category])
+}
+
+model Order {
+  id         String     @id @default(uuid())
+  quantity   Int
+  totalPrice Float
+  orderValue Float      @default(0)
+  status     OrderStatus @default(PLACED)
+  createdAt  DateTime   @default(now())
+  completedAt DateTime?
+  demoData   Boolean    @default(false)
+
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierId String
+
+  lead   Lead?   @relation(fields: [leadId], references: [id], onDelete: SetNull)
+  leadId String?
+
+  buyer   User?   @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: SetNull)
+  buyerId String?
+
+  seller   User?   @relation("SellerOrders", fields: [sellerId], references: [id], onDelete: SetNull)
+  sellerId String?
+}
+
+model Lead {
+  id              String      @id @default(uuid())
+  status          LeadStatus  @default(NEW)
+  createdAt       DateTime    @default(now())
+  firstResponseAt DateTime?
+  demoData        Boolean     @default(false)
+  buyerId         String?
+
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  supplierId String
+
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  productId String
+
+  buyer   User?    @relation("LeadBuyer", fields: [buyerId], references: [id], onDelete: SetNull)
+  orders Order[]
+  messages Message[]
+
+  @@index([supplierId])
+  @@index([productId])
+  @@index([status])
+  @@index([buyerId])
+}
+
+model Review {
+  id        String   @id @default(uuid())
+  rating    Int
+  createdAt DateTime @default(now())
+  demoData  Boolean  @default(false)
+
+  seller   Supplier @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+  sellerId String
+
+  @@index([sellerId])
+}
+
+model SellerStats {
+  id                String    @id @default(uuid())
+  sellerId          String    @unique
+  totalOrders       Int       @default(0)
+  completedOrders   Int       @default(0)
+  cancelledOrders   Int       @default(0)
+  returnRate        Float     @default(0)
+  avgRating         Float     @default(0)
+  avgResponseTime   Float     @default(0) // in hours
+  lastOrderAt       DateTime?
+  activeProducts    Int       @default(0)
+  completionRate    Float     @default(0)
+  updatedAt         DateTime  @updatedAt
+
+  seller Supplier @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
+}
+
+model SellerFraudInsight {
+  id              String   @id @default(uuid())
+  sellerId        String   @unique
+  fraudRiskScore  Float
+  fraudRiskBand   String
+  ruleSignals     Json
+  mlAnomalyScore  Float?
+  computedAt      DateTime @default(now())
+
+  seller Supplier @relation(fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([sellerId])
+}
+
+model User {
+  id         String     @id @default(uuid())
+  name       String
+  email      String     @unique
+  password   String
+  roles      Role[]
+  activeRole Role       @default(BUYER)
+  createdAt  DateTime   @default(now())
+  profileCompleteness Int @default(0)
+  manualVerified      Boolean @default(false)
+  lastActiveAt        DateTime?
+  demoData           Boolean @default(false)
+
+  supplier Supplier?
+
+  buyerOrders  Order[] @relation("BuyerOrders")
+  sellerOrders Order[] @relation("SellerOrders")
+  buyerLeads   Lead[]  @relation("LeadBuyer")
+  messages     Message[] @relation("UserMessages")
+}
+
+enum Role {
+  BUYER
+  SELLER
+}
+
+enum ProductStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum LeadStatus {
+  NEW
+  RESPONDED
+  QUOTED
+  EXPIRED
+  CANCELLED
+}
+
+enum OrderStatus {
+  PLACED
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  RETURNED
+}
+
+model Message {
+  id          String             @id @default(uuid())
+  leadId      String
+  senderId    String
+  senderRole  MessageSenderRole
+  messageType MessageType
+  content     Json
+  createdAt   DateTime           @default(now())
+  readAt      DateTime?
+  demoData    Boolean            @default(false)
+
+  lead   Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  sender User @relation("UserMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+enum MessageType {
+  TEXT
+  QUOTE
+  SYSTEM
+}
+
+enum MessageSenderRole {
+  BUYER
+  SELLER
+}
+
+model ProductComment {
+  id         String   @id @default(uuid())
+  productId  String
+  userId     String
+  content    String
+  createdAt  DateTime @default(now())
+  demoData   Boolean  @default(false)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@index([createdAt])
+}
+
